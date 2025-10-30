@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Career Fit Quiz</title>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f7f9fc;
+      color: #333;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+    }
+    .quiz-container {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      padding: 30px;
+      max-width: 600px;
+      margin: 40px 20px;
+    }
+    h1, h2 {
+      text-align: center;
+    }
+    .question {
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .answers button {
+      display: block;
+      width: 100%;
+      margin: 6px 0;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #f1f1f1;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .answers button:hover {
+      background: #e3e3e3;
+    }
+    .hidden {
+      display: none;
+    }
+    .result {
+      text-align: center;
+    }
+    .restart-btn {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    .restart-btn:hover {
+      background: #0056b3;
+    }
+    .email-form {
+      text-align: center;
+    }
+    .email-form input {
+      padding: 10px;
+      width: 80%;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      margin: 10px 0;
+    }
+    .email-form button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .email-form button:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h1>Find Your Career Fit</h1>
+    <div id="quiz"></div>
+
+    <!-- Email capture form -->
+    <div id="emailForm" class="email-form hidden">
+      <h2>Almost there!</h2>
+      <p>Enter your email to see your result and get a personalized report:</p>
+      <input type="email" id="emailInput" placeholder="you@example.com" required />
+      <button onclick="submitEmail()">Show My Result</button>
+    </div>
+
+    <div id="result" class="result hidden"></div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        question: "You’re given a new project with a tight deadline. What’s your first step?",
+        answers: [
+          { text: "Make a spreadsheet to track progress", category: "finance" },
+          { text: "Check deadlines to ensure compliance", category: "payroll" },
+          { text: "Check in with the team to gauge morale", category: "hr" },
+          { text: "Map out the customer journey to find pain points", category: "cx" },
+          { text: "Brainstorm creative ways to promote it", category: "marketing" },
+        ]
+      },
+      {
+        question: "Which task do you enjoy most?",
+        answers: [
+          { text: "Balancing budgets and analyzing numbers", category: "finance" },
+          { text: "Ensuring everyone gets paid correctly and on time", category: "payroll" },
+          { text: "Helping colleagues grow and develop", category: "hr" },
+          { text: "Solving customer problems quickly and effectively", category: "cx" },
+          { text: "Creating campaigns and storytelling", category: "marketing" },
+        ]
+      },
+      {
+        question: "Your coworkers describe you as:",
+        answers: [
+          { text: "Detail-oriented and precise", category: "payroll" },
+          { text: "Analytical and strategic", category: "finance" },
+          { text: "Empathetic and approachable", category: "hr" },
+          { text: "Friendly and solutions-focused", category: "cx" },
+          { text: "Creative and persuasive", category: "marketing" },
+        ]
+      },
+      {
+        question: "What motivates you most?",
+        answers: [
+          { text: "Seeing the numbers add up perfectly", category: "finance" },
+          { text: "Knowing everything runs smoothly", category: "payroll" },
+          { text: "Building a great workplace culture", category: "hr" },
+          { text: "Making customers feel valued", category: "cx" },
+          { text: "Seeing engagement on my campaign", category: "marketing" },
+        ]
+      },
+      {
+        question: "If you had a free afternoon at work, what would you do?",
+        answers: [
+          { text: "Analyze trends or reports", category: "finance" },
+          { text: "Organize and optimize payroll systems", category: "payroll" },
+          { text: "Host a team-building session", category: "hr" },
+          { text: "Talk with customers for feedback", category: "cx" },
+          { text: "Research new creative ideas", category: "marketing" },
+        ]
+      }
+    ];
+
+    const resultsInfo = {
+      finance: {
+        title: "Finance – The Analytical Thinker",
+        description: "You excel at logic, strategy, and finding patterns in data. You thrive where precision and insight matter most."
+      },
+      payroll: {
+        title: "Payroll – The Reliable Organizer",
+        description: "You’re detail-oriented and dependable, ensuring accuracy and compliance in every process you handle."
+      },
+      hr: {
+        title: "HR – The People Champion",
+        description: "You build strong teams and positive cultures, supporting people to reach their potential."
+      },
+      cx: {
+        title: "Customer Experience – The Problem Solver",
+        description: "You put people first, listening and acting to create memorable experiences and satisfied customers."
+      },
+      marketing: {
+        title: "Marketing – The Creative Communicator",
+        description: "You blend creativity and strategy to connect with audiences and make bold ideas come alive."
+      }
+    };
+
+    let currentQuestion = 0;
+    const scores = { finance: 0, payroll: 0, hr: 0, cx: 0, marketing: 0 };
+
+    const quizContainer = document.getElementById("quiz");
+    const resultContainer = document.getElementById("result");
+    const emailForm = document.getElementById("emailForm");
+
+    function showQuestion() {
+      const q = questions[currentQuestion];
+      quizContainer.innerHTML = `
+        <h2>Question ${currentQuestion + 1} of ${questions.length}</h2>
+        <p class="question">${q.question}</p>
+        <div class="answers">
+          ${q.answers.map(a => `<button onclick="selectAnswer('${a.category}')">${a.text}</button>`).join('')}
+        </div>
+      `;
+    }
+
+    window.selectAnswer = function(category) {
+      scores[category]++;
+      currentQuestion++;
+      if (currentQuestion < questions.length) {
+        showQuestion();
+      } else {
+        quizContainer.classList.add("hidden");
+        emailForm.classList.remove("hidden");
+      }
+    };
+
+    window.submitEmail = function() {
+      const email = document.getElementById("emailInput").value.trim();
+      if (!email || !email.includes("@")) {
+        alert("Please enter a valid email address.");
+        return;
+      }
+
+      // ✅ Example: Log or send email to backend (replace with your own API)
+      console.log("Captured email:", email);
+
+      // You can integrate with Mailchimp, HubSpot, Airtable, etc. here
+      // Example:
+      // fetch("https://your-backend.com/subscribe", {
+      //   method: "POST",
+      //   headers: { "Content-Type": "application/json" },
+      //   body: JSON.stringify({ email }),
+      // });
+
+      emailForm.classList.add("hidden");
+      showResult();
+    };
+
+    function showResult() {
+      const bestCategory = Object.keys(scores).reduce((a, b) =>
+        scores[a] > scores[b] ? a : b
+      );
+      const result = resultsInfo[bestCategory];
+      resultContainer.innerHTML = `
+        <h2>${result.title}</h2>
+        <p>${result.description}</p>
+        <button class="restart-btn" onclick="restartQuiz()">Restart Quiz</button>
+      `;
+      resultContainer.classList.remove("hidden");
+    }
+
+    window.restartQuiz = function() {
+      currentQuestion = 0;
+      for (let key in scores) scores[key] = 0;
+      resultContainer.classList.add("hidden");
+      emailForm.classList.add("hidden");
+      quizContainer.classList.remove("hidden");
+      showQuestion();
+    };
+
+    showQuestion();
+  </script>
+</body>
+</html>
